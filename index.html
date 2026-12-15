@@ -259,11 +259,26 @@ $("seal").onclick=()=>{
 $("reopen").onclick=()=>go(1);
 /* step 4: send */
 let letterId="";
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function check(id){return new Promise(res=>{
+  const cb="cb"+Math.random().toString(36).slice(2),sc=document.createElement("script");let done=false;
+  const end=v=>{if(done)return;done=true;delete window[cb];sc.remove();res(v);};
+  window[cb]=j=>end(!!(j&&j.found));sc.onerror=()=>end(false);
+  sc.src=ENDPOINT+"?action=check&id="+encodeURIComponent(id)+"&callback="+cb+"&t="+Date.now();
+  document.head.appendChild(sc);setTimeout(()=>end(false),8000);});}
 function formPost(d){
- const f=document.createElement("form");f.method="POST";f.action=ENDPOINT;f.target="_self";f.acceptCharset="UTF-8";f.style.display="none";
- Object.keys(d).forEach(k=>{const i=document.createElement("input");i.type="hidden";i.name=k;i.value=d[k];f.appendChild(i);});
- document.body.appendChild(f);f.submit();
-}
+  let fr=$("hf");if(!fr){fr=document.createElement("iframe");fr.name=fr.id="hf";fr.style.display="none";document.body.appendChild(fr);}
+  const f=document.createElement("form");f.method="POST";f.action=ENDPOINT;f.target="hf";f.style.display="none";f.acceptCharset="UTF-8";
+  ["id","name","wish","goal","sentAt","app"].forEach(k=>{const i=document.createElement("input");i.type="hidden";i.name=k;i.value=d[k]||"";f.appendChild(i);});
+  document.body.appendChild(f);f.submit();setTimeout(()=>f.remove(),3000);}
+async function deliver(d){
+  try{const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),15000);
+    const r=await fetch(ENDPOINT,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(d),signal:ctl.signal});
+    clearTimeout(to);const j=await r.json();if(j.ok)return true;}catch(e){}
+  if(await check(d.id))return true;
+  formPost(d);
+  for(let i=0;i<8;i++){await sleep(2500);if(await check(d.id))return true;}
+  return false;}
 function payload(){return{id:letterId,wish:$("wish").value.trim(),goal:$("goal").value.trim(),name:$("nm").value.trim(),sentAt:new Date().toISOString(),app:"Christmas Gift 2026 Wish Letter"};}
 function fallback(){
   const d=payload();
@@ -271,10 +286,15 @@ function fallback(){
   $("sum").value="Dear Bloom Christmas Gift 2026\n\nお名前："+d.name+"\n\n① ゆあから学んでみたいこと\n"+d.wish+"\n\n② 今年Dear Bloomに入ってみてどうでしたか？\n"+(d.goal||"（未記入）");
   $("fb").classList.add("on");$("fb").scrollIntoView({behavior:"smooth",block:"center"});
 }
-$("send").onclick=()=>{
- if(sending)return;sending=true;
- const b=$("send");b.disabled=true;b.textContent="Sending…";
- try{formPost(payload());}catch(e){sending=false;b.disabled=false;b.textContent="Send my Christmas Wish";fallback();}
+$("send").onclick=async()=>{
+  if(sending)return;sending=true;
+  const b=$("send");b.disabled=true;b.textContent="Sending…";
+  try{
+    if(!ENDPOINT||!(await deliver(payload())))throw 0;
+  }catch(e){sending=false;b.disabled=false;b.textContent="Send my Christmas Wish";fallback();return;}
+  try{localStorage.removeItem(K);}catch(e){}
+  $("st").classList.add("fly");$("act").classList.add("wait");boost(true);
+  T(()=>{go(3);boost(true,260);},2400);
 };
 $("copy").onclick=async()=>{
   const s=$("sum");
