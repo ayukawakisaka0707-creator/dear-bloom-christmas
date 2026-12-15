@@ -169,8 +169,8 @@ summary::-webkit-details-marker{display:none}
       <label for="wish">① ゆあから学んでみたいこと</label>
       <textarea class="ruled" id="wish" rows="3" placeholder="たとえば、こんなことを学んでみたい…"></textarea>
       <p class="fe" id="e1"></p>
-      <label for="goal">② 今回の講義を通して叶えたいこと</label>
-      <textarea class="ruled" id="goal" rows="3" placeholder="講義のあと、どんなふうになっていたいですか"></textarea>
+      <label for="goal">② 今年Dear Bloomに入ってみてどうでしたか？<span style="color:#a7b2bb;font-size:11px"> （任意）</span></label>
+      <textarea class="ruled" id="goal" rows="3" placeholder="感じたことを、自由にお聞かせください"></textarea>
       <p class="fe" id="e2"></p>
       <p class="with">With love,</p>
       <label for="nm">お名前</label>
@@ -209,7 +209,7 @@ summary::-webkit-details-marker{display:none}
 </section>
 
 <script>
-const ENDPOINT="https://script.google.com/macros/s/AKfycbyZO0UPFgBIA2Br3HQQhgSshIHsQWCs1cYXMaOwtopOe5W8m4ZA9oRLU6pEFPdtckp5SQ/exec";/* Apps Script Web App URL */
+const ENDPOINT="https://script.google.com/macros/s/AKfycbytk5GBCyyYHVP30UdBvfHDLKwfJq60_nQ5gIgVy3DRnk6Wlvszvu71eHld50On2MHzcw/exec";/* Apps Script Web App URL */
 const $=id=>document.getElementById(id),T=(f,ms)=>setTimeout(f,ms);
 const scr=[$("s1"),$("s2"),$("s3"),$("s4")],pgi=[0,1,3,4];
 let cur=0;
@@ -238,12 +238,12 @@ $("gift").onclick=openGift;$("b1").onclick=openGift;
 $("b2").onclick=()=>go(1);
 /* step 3: seal */
 const msgs=["学んでみたいことを書いてくださいね。","叶えたいことを書いてくださいね。","お名前を書いてくださいね。"];
-function val(){let ok=true,first=null;F.forEach((k,i)=>{const bad=!$(k).value.trim();$("e"+(i+1)).textContent=bad?msgs[i]:"";if(bad&&ok){ok=false;first=$(k);}});if(first)first.focus();return ok;}
+function val(){let ok=true,first=null;F.forEach((k,i)=>{const bad=k!=="goal"&&!$(k).value.trim();$("e"+(i+1)).textContent=bad?msgs[i]:"";if(bad&&ok){ok=false;first=$(k);}});if(first)first.focus();return ok;}
 let sending=false;
 $("seal").onclick=()=>{
   if(!val())return;
   const d=payload(),pv=$("pv");pv.textContent="";
-  [["Dear YUA,",""],["ゆあから学んでみたいこと",d.wish],["今回の講義を通して叶えたいこと",d.goal],["With love,",d.name]].forEach(([a,b])=>{
+  [["Dear YUA,",""],["ゆあから学んでみたいこと",d.wish],...(d.goal?[["今年Dear Bloomに入ってみてどうでしたか？",d.goal]]:[]),["With love,",d.name]].forEach(([a,b])=>{
     const l=document.createElement("b");l.textContent=a;pv.appendChild(l);if(b)pv.appendChild(document.createTextNode(b));});
   const env=$("env"),pp=$("pp"),sl=$("sl");
   env.classList.add("open");pp.classList.remove("f1","f2");sl.classList.remove("stamp");sl.style.opacity=0;
@@ -261,7 +261,7 @@ function payload(){return{wish:$("wish").value.trim(),goal:$("goal").value.trim(
 function fallback(){
   const d=payload();
   $("fbm").textContent="自動での送信ができませんでした。下の内容をコピーして、ゆあへお送りください。";
-  $("sum").value="Dear Bloom Christmas Gift 2026\n\nお名前："+d.name+"\n\n① ゆあから学んでみたいこと\n"+d.wish+"\n\n② 今回の講義を通して叶えたいこと\n"+d.goal;
+  $("sum").value="Dear Bloom Christmas Gift 2026\n\nお名前："+d.name+"\n\n① ゆあから学んでみたいこと\n"+d.wish+"\n\n② 今年Dear Bloomに入ってみてどうでしたか？\n"+(d.goal||"（未記入）");
   $("fb").classList.add("on");$("fb").scrollIntoView({behavior:"smooth",block:"center"});
 }
 $("send").onclick=async()=>{
